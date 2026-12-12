@@ -28,7 +28,7 @@
 <section id="appView" class="hidden">
 <div class="head"><div><h2 id="hello">Dashboard</h2><div class="small" id="today"></div></div><div class="tools"><button class="btn alt sm" id="enableNotify" title="Allow browser notifications">🔔 Enable alerts</button><button class="btn alt sm" data-goto="settings">⚙ Settings</button><button class="btn red sm" id="logout">Log out</button></div></div>
 <div class="grid"><div class="card stat"><div class="label">You paid</div><div class="value" id="paid">₹0</div></div><div class="card stat"><div class="label">Your equal share</div><div class="value" id="share">₹0</div></div><div class="card stat"><div class="label">Updated balance</div><div class="value" id="net">₹0</div><div class="small" id="netHint"></div></div><div class="card stat"><div class="label">Total group expenses</div><div class="value" id="total">₹0</div><div class="small" id="membersCount"></div></div></div>
-<div class="notice">Green = collect · Red = pay · <b>Settle</b> clears a debtor's balance to zero when cash is handed over. When everyone has settled, an admin can <b>Reset cycle</b> to archive the period and start fresh.</div>
+<div class="notice">Green = collect · Red = pay · <b>Settle</b> clears a debtor's balance to zero when cash is handed over. When everyone is settled, an admin can <b>Reset cycle</b>.</div>
 <nav class="tabs"><button class="on" data-tab="dashboard">Dashboard</button><button data-tab="records">All records</button><button data-tab="members">Members & balances</button><button data-tab="settlements">Settlements</button><button data-tab="cycles">Cycles</button><button data-tab="settings">Settings</button></nav>
 <section id="tab-dashboard"><div class="cols"><div class="card"><div class="head"><h2 id="formHeading">➕ Add grocery</h2></div><form id="expenseForm"><input type="hidden" id="editId"><div class="formgrid">
 <label class="field wide"><span>Grocery name</span><input id="grocery" maxlength="120" required placeholder="Rice, milk, vegetables..."></label>
@@ -39,21 +39,14 @@
 <div class="tools"><button class="btn" id="saveExpense">Save expense</button><button class="btn alt hidden" type="button" id="cancelEdit">Cancel edit</button></div></form></div>
 <div class="card"><div class="head"><h2>Recent activity</h2><button class="btn alt sm" id="refresh">Refresh</button></div><div id="recent"></div></div></div></section>
 <section id="tab-records" class="hidden"><div class="card"><div class="head"><h2>All public records</h2><button class="btn alt sm" id="pdfAll">📄 Download PDF</button></div><div class="tools"><input class="field" id="search" placeholder="Search grocery or member"><input class="field" style="max-width:170px" id="filterDate" type="date"></div><div id="records"></div></div></section>
-<section id="tab-members" class="hidden"><div class="card"><div class="head"><h2>Members & balances</h2><button class="btn alt sm" id="pdfStatements">📄 Statements PDF</button></div><p class="small">Use <b>Settle</b> on a debtor to record cash received. The amount auto-caps at what the debtor owes and what the receiver can collect.</p><div id="memberBalances"></div></div><div class="card"><h2>Settlement guide</h2><p class="muted">Net = paid − equal share − settled out + settled in. A settlement reduces both the payer's red balance and the receiver's green balance.</p></div></section>
+<section id="tab-members" class="hidden"><div class="card"><div class="head"><h2>Members & balances</h2><button class="btn alt sm" id="pdfStatements">📄 Statements PDF</button></div><p class="small">Use <b>Settle</b> on a debtor to record cash received. The button shows the exact direction (Payer → Receiver) and caps at what they owe vs what you collect.</p><div id="memberBalances"></div></div><div class="card"><h2>Settlement guide</h2><p class="muted">Net = paid − equal share − settled out + settled in. A settlement reduces both the payer's red balance and the receiver's green balance by the same amount.</p></div></section>
 <section id="tab-settlements" class="hidden"><div class="card"><div class="head"><h2>Settlement history</h2><button class="btn alt sm" id="pdfStatements2">📄 Statements PDF</button></div><p class="small">Full audit trail of cash movements between members.</p><div id="settleHistory"></div></div></section>
 <section id="tab-cycles" class="hidden"><div class="card"><div class="head"><h2>Cycles & period statements</h2></div><p class="small">A cycle is a period of shared grocery purchases. When every member has settled, use <b>Reset cycle</b>. The current period is archived and downloadable forever.</p>
-<div class="tools" style="margin:10px 0">
-  <button class="btn" id="resetCycle">🔁 Reset cycle (archive & start new)</button>
-</div>
+<div class="tools" style="margin:10px 0"><button class="btn" id="resetCycle">🔁 Reset cycle (archive & start new)</button></div>
 <div id="cycleInfo" class="notice"></div>
 <h3 style="margin-top:18px">Download a past period</h3>
-<div class="tools">
-  <input class="field" type="date" id="periodFrom" style="max-width:170px">
-  <input class="field" type="date" id="periodTo" style="max-width:170px">
-  <button class="btn alt" id="pdfPeriod">📄 Statements PDF (period)</button>
-</div>
-<h3 style="margin-top:18px">Archived periods</h3>
-<div id="archiveList"></div>
+<div class="tools"><input class="field" type="date" id="periodFrom" style="max-width:170px"><input class="field" type="date" id="periodTo" style="max-width:170px"><button class="btn alt" id="pdfPeriod">📄 Statements PDF (period)</button></div>
+<h3 style="margin-top:18px">Archived periods</h3><div id="archiveList"></div>
 </div></section>
 <section id="tab-settings" class="hidden"><div class="cols"><div class="card"><h2>Change password</h2><form id="passForm"><label class="field"><span>Current password</span><input id="oldPass" type="password" required></label><label class="field"><span>New password (min 8 characters)</span><input id="newPass" type="password" minlength="8" required></label><button class="btn">Update password</button></form></div><div class="card"><h2>Account profile</h2><p class="muted">Deactivation preserves your profile, grocery records and edit history.</p><button class="btn red" id="deactivate">Deactivate account</button></div></div></section>
 </section></main><div class="footer">Friends Grocery Manager · Shared group ledger</div><div id="toast" class="hidden"></div>
@@ -129,7 +122,6 @@ async function refreshData(){try{const x=await api("bootstrap");const fresh=x.re
 $("logout").onclick=async()=>{try{await api("logout")}catch{}token="";localStorage.removeItem("fg_session");if(poll)clearInterval(poll);showAuth();toast("Logged out")};
 $("enableNotify").onclick=async()=>{try{if(!("Notification" in window))return toast("This browser does not support notifications.");const p=await Notification.requestPermission();if(p==="granted"){notifyUser("Alerts enabled","You will receive grocery and balance reminders.");toast("Notifications enabled")}else toast("Notification permission denied.")}catch(e){toast(e.message)}};
 
-/* ---------- EVENING REMINDER (7–9 pm local) ---------- */
 function maybeEveningReminder(){
   if(!me)return;
   const now=new Date();const h=now.getHours();
@@ -144,7 +136,6 @@ function maybeEveningReminder(){
   localStorage.setItem(key,"1");
 }
 
-/* ---------- BALANCE MATH ---------- */
 function memberPaid(uid){return records.filter(r=>r.user_id===uid).reduce((s,r)=>s+Number(r.amount),0)}
 function memberSettledOut(uid){return settlements.filter(s=>s.from_id===uid).reduce((s,r)=>s+Number(r.amount),0)}
 function memberSettledIn(uid){return settlements.filter(s=>s.to_id===uid).reduce((s,r)=>s+Number(r.amount),0)}
@@ -173,22 +164,31 @@ function recordHtml(r){const own=r.user_id===me.id;return `<div class="record"><
 function renderRecords(){const q=($("search").value||"").toLowerCase(),d=$("filterDate").value;const arr=[...records].sort((a,b)=>new Date(b.bought_at)-new Date(a.bought_at)).filter(r=>(!q||(r.grocery_name+" "+r.username+" "+r.quantity).toLowerCase().includes(q))&&(!d||r.bought_at.slice(0,10)===d));$("records").innerHTML=arr.map(recordHtml).join("")||'<div class="empty">No matching records.</div>'}
 
 function renderMembers(){
-  const active=profiles.filter(p=>p.is_active);
   const share=equalShare();
   $("memberBalances").innerHTML=profiles.map(p=>{
     const paid=memberPaid(p.id);
     const sOut=memberSettledOut(p.id);
     const sIn=memberSettledIn(p.id);
     const net=p.is_active?paid-share-sOut+sIn:0;
-    const canSettle=p.is_active&&p.id!==me.id&&(net<0||memberNet(me.id)<0);
-    const btn=canSettle?`<div class="actions"><button class="btn sm" onclick="openSettle('${p.id}')">Settle with ${esc(p.username)}</button></div>`:"";
+    let settleBtn="";
+    if(p.is_active && p.id!==me.id){
+      const myNet=memberNet(me.id);
+      if(net < -0.01 && myNet > 0.01){
+        const amt=Math.min(Math.abs(net),myNet);
+        settleBtn=`<div class="actions"><button class="btn sm" onclick="openSettle('${p.id}')">Settle ${cash(amt)} (${esc(p.username)} → ${esc(me.username)})</button></div>`;
+      } else if(net > 0.01 && myNet < -0.01){
+        const amt=Math.min(net,Math.abs(myNet));
+        settleBtn=`<div class="actions"><button class="btn sm" onclick="openSettle('${p.id}')">Settle ${cash(amt)} (${esc(me.username)} → ${esc(p.username)})</button></div>`;
+      }
+    }
+    const status = Math.abs(net)<0.01 ? "Settled" : (net>0 ? "Collect" : "Pay");
     return `<div class="balance"><div class="record" style="border:0;padding:0">
       <div><strong>${esc(p.username)}</strong> <span class="small">${p.is_active?"Active":"Deactivated · historical"}</span>
         <div class="small">Paid ${cash(paid)} · Share ${p.is_active?cash(share):"—"}${sOut>0?` · Out ${cash(sOut)}`:""}${sIn>0?` · In ${cash(sIn)}`:""}</div></div>
       <div class="money ${p.is_active?(net>=0?"green":"redtxt"):""}">${p.is_active?(net>=0?"+":"")+cash(net):"—"}
-        <div class="small">${p.is_active?(net>0?"Collect":net<0?"Pay":"Settled"):"Excluded"}</div></div>
-    </div>${btn}</div>`;
-  }).join("")||'<div class="empty">No members.</div>';
+        <div class="small">${p.is_active?status:"Excluded"}</div></div>
+    </div>${settleBtn}</div>`;
+  }).join("") || '<div class="empty">No members.</div>';
 }
 
 function renderSettlements(){
@@ -210,21 +210,65 @@ function renderCycles(){
   $("archiveList").innerHTML=archived.length?archived.map(c=>`<div class="record"><div><strong>Cycle ${dateText(c.started_at)} → ${dateText(c.closed_at)}</strong><div class="meta">${c.expense_count||0} records · ${c.settlement_count||0} settlements</div></div><button class="btn alt sm" onclick="downloadCycle('${c.id}')">PDF</button></div>`).join(""):'<div class="empty">No archived cycles yet.</div>';
 }
 
-/* ---------- SETTLE MODAL (from/to selectable) ---------- */
+/* ---------- SETTLE MODAL (auto-oriented, live amount, clear direction) ---------- */
+function refreshSettleForm(){
+  if(!settleCtx) return;
+  const fromId=$("settleFrom").value, toId=$("settleTo").value;
+  if(!fromId||!toId||fromId===toId){
+    $("settleAmt").value="0.00";
+    $("settleInfo").textContent="Payer and receiver must differ.";
+    return;
+  }
+  const fromNet=memberNet(fromId);
+  const toNet=memberNet(toId);
+  const fromP=profiles.find(p=>p.id===fromId);
+  const toP=profiles.find(p=>p.id===toId);
+  const cap=Math.max(0,Math.min(Math.abs(Math.min(0,fromNet)), Math.max(0,toNet)));
+  const suggested=Number(cap.toFixed(2));
+  $("settleAmt").value=suggested.toFixed(2);
+  const fromDesc=fromNet<0?`owes ${cash(Math.abs(fromNet))}`:(Math.abs(fromNet)<0.01?"settled":`collects ${cash(fromNet)}`);
+  const toDesc=toNet>0?`collects ${cash(toNet)}`:(Math.abs(toNet)<0.01?"settled":`owes ${cash(Math.abs(toNet))}`);
+  $("settleInfo").innerHTML=`<b>${esc(fromP?.username||"?")}</b> (${fromDesc}) → <b>${esc(toP?.username||"?")}</b> (${toDesc}).<br>Amount caps at <b>${cash(suggested)}</b>. Recording this moves the money from payer's red balance to receiver's green balance, reducing both by the same amount.`;
+}
+
 window.openSettle=function(otherId){
   const other=profiles.find(p=>p.id===otherId);
-  if(!other)return toast("Member not found");
+  if(!other) return toast("Member not found");
   const active=profiles.filter(p=>p.is_active);
-  const fromSel=$("settleFrom"),toSel=$("settleTo");
-  fromSel.innerHTML=active.map(p=>`<option value="${p.id}" ${p.id===otherId?"selected":""}>${esc(p.username)} (${memberNet(p.id)<0?"owes "+cash(Math.abs(memberNet(p.id))):"settled"})</option>`).join("");
-  toSel.innerHTML=active.map(p=>`<option value="${p.id}" ${p.id===me.id?"selected":""}>${esc(p.username)} (${memberNet(p.id)>0?"collect "+cash(memberNet(p.id)):"settled"})</option>`).join("");
-  const suggested=Math.min(Math.abs(memberNet(otherId)),Math.max(0,memberNet(me.id)));
+  let payerId, receiverId;
+  const otherNet=memberNet(otherId);
+  const myNet=memberNet(me.id);
+  if(otherNet<0 && myNet>0){ payerId=otherId; receiverId=me.id; }
+  else if(otherNet>0 && myNet<0){ payerId=me.id; receiverId=otherId; }
+  else if(otherNet<0){
+    const collector=active.find(p=>p.id!==otherId && memberNet(p.id)>0);
+    payerId=otherId; receiverId=collector?collector.id:me.id;
+  } else {
+    const debtor=active.find(p=>p.id!==otherId && memberNet(p.id)<0);
+    payerId=debtor?debtor.id:me.id; receiverId=otherId;
+  }
+  const debtors=active.filter(p=>memberNet(p.id)<-0.01).sort((a,b)=>memberNet(a.id)-memberNet(b.id));
+  const collectors=active.filter(p=>memberNet(p.id)>0.01).sort((a,b)=>memberNet(b.id)-memberNet(a.id));
+  const others=active.filter(p=>Math.abs(memberNet(p.id))<=0.01);
+  const fromOpts=[...debtors,...collectors,...others];
+  $("settleFrom").innerHTML=fromOpts.map(p=>{
+    const n=memberNet(p.id);
+    const tag=n<-0.01?`owes ${cash(Math.abs(n))}`:(n>0.01?`collects ${cash(n)}`:"settled");
+    return `<option value="${p.id}" ${p.id===payerId?"selected":""}>${esc(p.username)} — ${tag}</option>`;
+  }).join("");
+  const toOpts=[...collectors,...debtors,...others];
+  $("settleTo").innerHTML=toOpts.map(p=>{
+    const n=memberNet(p.id);
+    const tag=n>0.01?`collects ${cash(n)}`:(n<-0.01?`owes ${cash(Math.abs(n))}`:"settled");
+    return `<option value="${p.id}" ${p.id===receiverId?"selected":""}>${esc(p.username)} — ${tag}</option>`;
+  }).join("");
   settleCtx={otherId};
-  $("settleInfo").textContent=`Record a cash payment. Amount will auto-cap at what the payer owes and what the receiver can collect.`;
-  $("settleAmt").value=(suggested>0?suggested:0).toFixed(2);
   $("settleNote").value="";
   $("settleModal").classList.remove("hidden");
+  refreshSettleForm();
 };
+$("settleFrom").onchange=refreshSettleForm;
+$("settleTo").onchange=refreshSettleForm;
 window.undoSettlement=async id=>{
   if(!confirm("Undo this settlement? Balances will be recalculated."))return;
   try{await api("delete_settlement",{id});toast("Settlement undone");await refreshData()}catch(e){toast(e.message)}
@@ -236,6 +280,8 @@ $("settleConfirm").onclick=()=>{
   const amt=Number($("settleAmt").value);
   if(from_id===to_id)return toast("Payer and receiver must differ.");
   if(!(amt>0))return toast("Enter a valid amount.");
+  const cap=Math.max(0,Math.min(Math.abs(Math.min(0,memberNet(from_id))), Math.max(0,memberNet(to_id))));
+  if(amt>cap+0.01)return toast(`Amount exceeds the cap of ${cash(cap)}.`);
   const note=$("settleNote").value.trim();
   withLoading($("settleConfirm"),"Recording…",async()=>{
     await api("add_settlement",{from_id,to_id,amount:amt,note});
@@ -248,7 +294,7 @@ $("settleConfirm").onclick=()=>{
 /* ---------- RESET CYCLE ---------- */
 $("resetCycle").onclick=async()=>{
   const net=memberNet(me.id);
-  if(Math.abs(net)>0.01)return toast("Only when everyone is settled (your balance must be ₹0) can a cycle be reset.");
+  if(Math.abs(net)>0.01)return toast("Your balance must be ₹0 to reset the cycle.");
   const unsettled=profiles.filter(p=>p.is_active&&Math.abs(memberNet(p.id))>0.01);
   if(unsettled.length)return toast("Not everyone is settled yet: "+unsettled.map(p=>p.username).join(", "));
   if(!confirm("Reset the cycle? All current records and settlements will be archived and a new empty cycle begins. Old PDFs remain downloadable."))return;
@@ -286,14 +332,12 @@ function pdfFooter(doc){
 function money(v){return "Rs "+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function dtText(s){return new Date(s).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}
 
-/* ---------- ALL RECORDS PDF ---------- */
 $("pdfAll").onclick=async()=>{try{await withLoading($("pdfAll"),"Building PDF…",async()=>{if(!records.length)throw Error("No records to export.");const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
   const startY=pdfHeader(doc,"All Grocery Records — Public Ledger",`Members: ${profiles.filter(p=>p.is_active).length} active · Records: ${records.length}`);
   const rows=[...records].sort((a,b)=>new Date(a.bought_at)-new Date(b.bought_at)).map((r,i)=>[String(i+1),dtText(r.bought_at),r.username,r.grocery_name,r.quantity,money(r.amount),r.receipt_data?"Yes":"No",r.edited_at?`${r.edit_count}x @ ${dtText(r.edited_at)}`:"—"]);
   doc.autoTable({startY,head:[["#","Date / Time","Member","Grocery","Quantity","Amount (INR)","Receipt","Edit History"]],body:rows,theme:"grid",
     styles:{font:"helvetica",fontSize:8.5,cellPadding:2.4,overflow:"linebreak",textColor:[24,37,31],lineColor:[226,235,229],lineWidth:.2,valign:"middle"},
-    headStyles:{fillColor:[18,60,50],textColor:[255,255,255],fontStyle:"bold",fontSize:8.8,halign:"center"},
-    alternateRowStyles:{fillColor:[246,250,247]},
+    headStyles:{fillColor:[18,60,50],textColor:[255,255,255],fontStyle:"bold",fontSize:8.8,halign:"center"},alternateRowStyles:{fillColor:[246,250,247]},
     columnStyles:{0:{cellWidth:10,halign:"center"},1:{cellWidth:34},2:{cellWidth:28},3:{cellWidth:62},4:{cellWidth:34},5:{cellWidth:26,halign:"right"},6:{cellWidth:18,halign:"center"},7:{cellWidth:"auto"}},
     margin:{left:10,right:10,top:20,bottom:20}});
   const total=records.reduce((s,r)=>s+Number(r.amount),0);let y=doc.lastAutoTable.finalY+8;const W=doc.internal.pageSize.getWidth();
@@ -304,7 +348,6 @@ $("pdfAll").onclick=async()=>{try{await withLoading($("pdfAll"),"Building PDF…
   doc.setTextColor(24,37,31);pdfFooter(doc);doc.save("friends-grocery-all-records-"+new Date().toISOString().slice(0,10)+".pdf");toast("PDF downloaded");
 })}catch(e){toast(e.message||"Failed to build PDF")}};
 
-/* ---------- STATEMENTS PDF (current + period) ---------- */
 function buildStatementsPDF(opts){
   const {jsPDF}=window.jspdf;
   const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
@@ -324,7 +367,7 @@ function buildStatementsPDF(opts){
   doc.text(money(total),W-18,y+6,{align:"right"});doc.text(money(share),W-18,y+12,{align:"right"});doc.text(setts.length+" ("+money(setts.reduce((s,x)=>s+Number(x.amount),0))+")",W-18,y+18,{align:"right"});
   y+=28;
   const rows=profs.map(p=>{const sO=out(p.id),sI=inn(p.id);const net=p.is_active?paid(p.id)-share-sO+sI:null;
-    return [p.username,p.is_active?"Active":"Deactivated",String(recs.filter(r=>r.user_id===p.id).length),money(paid(p.id)),p.is_active?money(share):"—",money(sO),money(sI),net===null?"—":(net>=0?"+":"")+money(net),net===null?"Excluded":net>0?"Collect":net<0?"Pay":"Settled"];});
+    return [p.username,p.is_active?"Active":"Deactivated",String(recs.filter(r=>r.user_id===p.id).length),money(paid(p.id)),p.is_active?money(share):"—",money(sO),money(sI),net===null?"—":(net>=0?"+":"")+money(net),net===null?"Excluded":(Math.abs(net)<0.01?"Settled":net>0?"Collect":"Pay")];});
   doc.autoTable({startY:y,head:[["Member","Status","Recs","Paid","Share","Out","In","Net","Action"]],body:rows,theme:"grid",
     styles:{font:"helvetica",fontSize:8,cellPadding:2.3,overflow:"linebreak",textColor:[24,37,31],lineColor:[226,235,229],lineWidth:.2,valign:"middle"},
     headStyles:{fillColor:[18,60,50],textColor:[255,255,255],fontStyle:"bold",fontSize:8,halign:"center"},alternateRowStyles:{fillColor:[246,250,247]},
@@ -352,7 +395,6 @@ function buildStatementsPDF(opts){
 $("pdfStatements").onclick=async()=>{try{await withLoading($("pdfStatements"),"Building PDF…",async()=>{const doc=buildStatementsPDF({records,settlements,profiles,label:`Current cycle · Equal split among ${profiles.filter(p=>p.is_active).length} active`});doc.save("friends-grocery-statements-"+new Date().toISOString().slice(0,10)+".pdf");toast("Statements PDF downloaded")})}catch(e){toast(e.message||"Failed to build PDF")}};
 $("pdfStatements2").onclick=()=>$("pdfStatements").click();
 
-/* ---------- PERIOD PDF ---------- */
 $("pdfPeriod").onclick=async()=>{
   const from=$("periodFrom").value,to=$("periodTo").value;
   if(!from||!to)return toast("Pick both start and end dates.");
@@ -369,7 +411,6 @@ window.downloadCycle=async id=>{
   try{const d=await api("cycle_data",{id});const doc=buildStatementsPDF({records:d.records||[],settlements:d.settlements||[],profiles:d.profiles||[],label:`Archived cycle ${d.cycle?.started_at?new Date(d.cycle.started_at).toLocaleDateString("en-IN"):id}`});doc.save("friends-grocery-cycle-"+id.slice(0,8)+".pdf");toast("Cycle PDF downloaded")}catch(e){toast(e.message)}
 };
 
-/* ---------- PERIOD DEFAULT DATES ---------- */
 (function initPeriodDates(){
   const today=new Date();const from=new Date();from.setDate(today.getDate()-30);
   $("periodFrom").value=from.toISOString().slice(0,10);$("periodTo").value=today.toISOString().slice(0,10);
