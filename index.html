@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123c32"><title>Friends Grocery Manager</title>
+<style>
+:root{--g:#176b50;--d:#123c32;--red:#bd3c32;--bg:#f3f7f4;--ink:#18251f;--muted:#718078;--line:#e2ebe5;--shadow:0 8px 28px #123c3210}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}button{border:0;cursor:pointer}.hidden{display:none!important}.top{background:linear-gradient(120deg,var(--d),#277b59);color:white;padding:18px}.topin,.wrap{max-width:1080px;margin:auto}.topin{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-size:21px;font-weight:850}.brand small{display:block;font-size:12px;opacity:.75;font-weight:500}.chip{background:#ffffff20;padding:7px 12px;border-radius:30px;font-size:13px}.wrap{padding:18px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:var(--shadow);margin-bottom:15px}.auth{max-width:430px;margin:7vh auto}.auth h1{margin:0}.muted,.small{color:var(--muted)}.small{font-size:12px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.field input{width:100%;padding:12px;border:1px solid #dce6df;border-radius:10px;background:white}.field input:focus{outline:2px solid #176b5025;border-color:var(--g)}.btn{background:var(--g);color:white;padding:11px 15px;border-radius:10px;font-weight:750}.btn.alt{background:#edf4ef;color:var(--d)}.btn.red{background:#fff0ee;color:var(--red)}.btn.sm{padding:7px 10px;font-size:12px}.btn:disabled{opacity:.72;cursor:wait}.btn.is-loading{display:inline-flex;align-items:center;justify-content:center;gap:9px}.btn.is-loading:before{content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.switch,.tabs,.tools{display:flex;gap:8px;flex-wrap:wrap}.switch{margin:17px 0}.switch button,.tabs button{padding:9px 13px;border-radius:10px;background:#edf3ef;color:var(--d);font-weight:700}.switch button{flex:1}.switch .on,.tabs .on{background:var(--d);color:white}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{padding:15px}.stat .label{font-size:12px;color:var(--muted);font-weight:700}.stat .value{font-size:24px;font-weight:850;margin-top:5px;overflow-wrap:anywhere}.green{color:#16804f}.redtxt{color:var(--red)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 12px}.head h2{margin:0;font-size:19px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.wide{grid-column:1/-1}.notice{background:#fff8e8;color:#74541b;border-radius:11px;padding:11px 13px;font-size:12px;margin:12px 0}.record{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.record:last-child{border:0}.record .meta{font-size:12px;color:var(--muted)}.record .money{font-weight:850;white-space:nowrap}.actions{display:flex;gap:6px;justify-content:flex-end;margin-top:7px}.tools input{min-width:140px;flex:1}.balance{padding:13px;border:1px solid var(--line);border-radius:12px;margin:10px 0}.tabs{overflow:auto;flex-wrap:nowrap;margin:18px 0}.tabs button{white-space:nowrap}.footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172b24;color:white;padding:11px 16px;border-radius:30px;z-index:10;max-width:92%;box-shadow:var(--shadow);font-size:13px}
+@media(max-width:700px){.wrap{padding:11px}.grid{grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:13px}.stat .value{font-size:21px}.cols{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:15px}.auth{margin:5vh 10px}.brand{font-size:18px}}
+</style></head><body>
+<header class="top"><div class="topin"><div class="brand">🛒 Friends Grocery <small>Shared expenses · Fair settlement</small></div><div id="userChip" class="chip hidden"></div></div></header>
+<main class="wrap">
+<section id="configView" class="card auth hidden">
+<h1>Connect Supabase</h1>
+<p class="muted">Enter the URL and public API key from the same Supabase project.</p>
+<form id="configForm">
+<label class="field"><span>Project URL</span><input id="projectUrl" type="url" required placeholder="https://your-project.supabase.co"></label>
+<label class="field"><span>Publishable key or anon public key</span><input id="projectKey" type="password" required autocomplete="off" placeholder="sb_publishable_… or eyJ…"></label>
+<button id="configButton" class="btn" style="width:100%">Test connection & save</button>
+</form>
+<div class="notice">Use a Publishable key or anon public key only. Never use a secret/service_role key.</div>
+<p class="small">Connection details are saved only in this browser.</p>
+</section>
+<section id="authView" class="card auth hidden"><h1>Welcome 👋</h1><p class="muted">Create your group profile or sign in.</p>
+<div class="switch"><button id="loginTab" class="on" type="button">Sign in</button><button id="signupTab" type="button">Sign up</button></div>
+<form id="authForm"><label class="field"><span>Username</span><input id="username" required minlength="3" maxlength="24" autocomplete="username" placeholder="e.g. Raj"></label><label class="field"><span>Password</span><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label><button id="authButton" class="btn" style="width:100%">Sign in</button></form>
+<p class="small"><button id="changeConnection" type="button" class="btn alt sm">Change Supabase connection</button></p><p class="small">This device stays signed in until logout. Passwords are hashed in PostgreSQL.</p><div class="notice">Database By Taushif</div></section>
+<section id="appView" class="hidden">
+<div class="head"><div><h2 id="hello">Dashboard</h2><div class="small" id="today"></div></div><div class="tools"><button class="btn alt sm" data-goto="settings">⚙ Settings</button><button class="btn red sm" id="logout">Log out</button></div></div>
+<div class="grid"><div class="card stat"><div class="label">You paid</div><div class="value" id="paid">₹0</div></div><div class="card stat"><div class="label">Your equal share</div><div class="value" id="share">₹0</div></div><div class="card stat"><div class="label">Updated balance</div><div class="value" id="net">₹0</div><div class="small" id="netHint"></div></div><div class="card stat"><div class="label">Total group expenses</div><div class="value" id="total">₹0</div><div class="small" id="membersCount"></div></div></div>
+<div class="notice">Green positive balance = you should collect. Red negative balance = you should pay. Equal share = all recorded group expenses divided by active members, including members who spent ₹0.</div>
+<nav class="tabs"><button class="on" data-tab="dashboard">Dashboard</button><button data-tab="records">All records</button><button data-tab="members">Members & balances</button><button data-tab="settings">Settings</button></nav>
+<section id="tab-dashboard"><div class="cols"><div class="card"><div class="head"><h2 id="formHeading">➕ Add grocery</h2></div><form id="expenseForm"><input type="hidden" id="editId"><div class="formgrid">
+<label class="field wide"><span>Grocery name</span><input id="grocery" maxlength="120" required placeholder="Rice, milk, vegetables..."></label>
+<label class="field"><span>Quantity</span><input id="quantity" maxlength="80" required placeholder="2 kg / 3 packets"></label>
+<label class="field"><span>Rate / amount (₹)</span><input id="amount" type="number" min=".01" max="10000000" step=".01" required placeholder="200"></label>
+<label class="field wide"><span>Date & time (editable)</span><input id="boughtAt" type="datetime-local" required></label>
+<label class="field wide"><span>Receipt screenshot (optional, max 2 MB)</span><input id="receipt" type="file" accept="image/*"><span class="small">Receipt image is stored with the expense row.</span></label></div>
+<div class="tools"><button class="btn" id="saveExpense">Save expense</button><button class="btn alt hidden" type="button" id="cancelEdit">Cancel edit</button></div></form></div>
+<div class="card"><div class="head"><h2>Recent activity</h2><button class="btn alt sm" id="refresh">Refresh</button></div><div id="recent"></div></div></div></section>
+<section id="tab-records" class="hidden"><div class="card"><div class="head"><h2>All public records</h2><button class="btn alt sm" id="pdfAll">📄 Download PDF</button></div><div class="tools"><input class="field" id="search" placeholder="Search grocery or member"><input class="field" style="max-width:170px" id="filterDate" type="date"></div><div id="records"></div></div></section>
+<section id="tab-members" class="hidden"><div class="card"><div class="head"><h2>Members & balances</h2><button class="btn alt sm" id="pdfStatements">📄 Download statements PDF</button></div><p class="small">All active members are included in the equal split, even if they have not purchased anything.</p><div id="memberBalances"></div></div><div class="card"><h2>Settlement guide</h2><p class="muted">Net = total paid by member − equal share. Positive means collect; negative means pay.</p></div></section>
+<section id="tab-settings" class="hidden"><div class="cols"><div class="card"><h2>Change password</h2><form id="passForm"><label class="field"><span>Current password</span><input id="oldPass" type="password" required></label><label class="field"><span>New password (min 8 characters)</span><input id="newPass" type="password" minlength="8" required></label><button class="btn">Update password</button></form></div><div class="card"><h2>Account profile</h2><p class="muted">Deactivation preserves your profile, grocery records and edit history.</p><button class="btn red" id="deactivate">Deactivate account</button></div></div></section>
+</section></main><div class="footer">Friends Grocery Manager · Shared group ledger</div><div id="toast" class="hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+const DEFAULT_SUPABASE_URL="https://ujmldblyngfmpwdmcedn.supabase.co";
+const DEFAULT_SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqbWxkYmx5bmdmbXB3ZG1jZWRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDgyNzksImV4cCI6MjExMTg4NDI3OX0.0Qo3cVRk3inAdnD9GSwJb2gFOQHEVsYWahViBPmLBbM";
+const $=id=>document.getElementById(id);
+let supabaseUrl=localStorage.getItem("fg_supabase_url")||DEFAULT_SUPABASE_URL;
+let supabaseKey=localStorage.getItem("fg_supabase_key")||DEFAULT_SUPABASE_KEY;
+if(!localStorage.getItem("fg_supabase_url"))localStorage.setItem("fg_supabase_url",DEFAULT_SUPABASE_URL);
+if(!localStorage.getItem("fg_supabase_key"))localStorage.setItem("fg_supabase_key",DEFAULT_SUPABASE_KEY);
+let client=null,token=localStorage.getItem("fg_session")||"",me=null,profiles=[],records=[],signup=false,poll=null,seen=new Set();
+function makeClient(url,key){return window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})}
+function showConnectionSetup(){ $("configView").classList.remove("hidden"); $("authView").classList.add("hidden"); $("appView").classList.add("hidden"); $("userChip").classList.add("hidden"); $("projectUrl").value=supabaseUrl; $("projectKey").value=supabaseKey; }
+function useSavedConnection(){if(!supabaseKey){showConnectionSetup();return false;}client=makeClient(supabaseUrl,supabaseKey);$("configView").classList.add("hidden");$("authView").classList.remove("hidden");return true;}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cash=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateText=s=>new Date(s).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
+function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),3000)}
+async function withLoading(button,busyText,task){
+ if(!button)return task();
+ if(button.disabled)return;
+ const original=button.textContent;
+ button.disabled=true;button.classList.add("is-loading");button.textContent=busyText;
+ try{return await task()}finally{button.disabled=false;button.classList.remove("is-loading");button.textContent=original}
+}
+function localInput(d=new Date()){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+async function api(action,data={}){if(!client)throw Error("Supabase is not configured. Enter your project URL and public API key first.");const {data:result,error}=await client.rpc("gm_api",{p_action:action,p_token:token||null,p_payload:data});if(error){let msg=error.message||"Supabase request failed";if(/invalid api key|invalid jwt|jwt/i.test(msg))msg="Supabase rejected the API key. Open Change Supabase connection and paste the current Publishable key or anon public key from this exact project.";if(/could not find the function|schema cache/i.test(msg))msg="Supabase function gm_api was not found. Run database.sql in the SQL Editor.";throw Error(msg)}if(result?.error)throw Error(result.error);return result}
+function authMode(v){signup=v;$("loginTab").classList.toggle("on",!v);$("signupTab").classList.toggle("on",v);$("authButton").textContent=v?"Create account":"Sign in";$("password").autocomplete=v?"new-password":"current-password"}
+$("configForm").onsubmit=async e=>{
+ e.preventDefault();
+ try{
+  await withLoading($("configButton"),"Checking connection…",async()=>{
+   const url=$("projectUrl").value.trim().replace(/\/+$/,"");
+   const key=$("projectKey").value.trim();
+   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) throw Error("Enter the exact Supabase Project URL.");
+   if(!key) throw Error("Paste the project's Publishable key or legacy anon public key.");
+   let response,body="";
+   try{
+    response=await fetch(url+"/auth/v1/health",{method:"GET",headers:{apikey:key}});
+    body=await response.text();
+   }catch(err){throw Error("Cannot reach Supabase. Check your internet connection and project URL.")}
+   if(response.status===401||response.status===403) throw Error("Supabase rejected this API key. Copy the current Publishable or anon public key from this same project's Settings → API Keys.");
+   if(!response.ok) throw Error("Supabase connection test failed (HTTP "+response.status+"). "+body.slice(0,180));
+   supabaseUrl=url;supabaseKey=key;
+   localStorage.setItem("fg_supabase_url",url);
+   localStorage.setItem("fg_supabase_key",key);
+   localStorage.removeItem("fg_session");token="";
+   client=makeClient(url,key);
+   $("configView").classList.add("hidden");$("authView").classList.remove("hidden");
+   toast("Supabase API key accepted. You can now sign in or sign up.");
+  });
+ }catch(err){toast(err.message)}
+};
+$("changeConnection").onclick=()=>showConnectionSetup();
+$("loginTab").onclick=()=>authMode(false);$("signupTab").onclick=()=>authMode(true);
+$("authForm").onsubmit=async e=>{e.preventDefault();const button=$("authButton");try{await withLoading(button,signup?"Creating account…":"Signing in…",async()=>{const result=await api(signup?"signup":"login",{username:$("username").value.trim(),password:$("password").value});token=result.token;localStorage.setItem("fg_session",token);await boot()})}catch(e){toast(e.message)}};
+function showApp(){$("authView").classList.add("hidden");$("appView").classList.remove("hidden");$("userChip").classList.remove("hidden");$("userChip").textContent=me.username}
+function showAuth(){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("userChip").classList.add("hidden")}
+async function boot(){try{const x=await api("bootstrap");me=x.me;profiles=x.profiles;records=x.records;seen=new Set(records.map(r=>r.id));showApp();$("hello").textContent="Hello, "+me.username+" 👋";$("today").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",year:"numeric",month:"long",day:"numeric"});render();if(poll)clearInterval(poll);poll=setInterval(refreshData,20000)}catch(e){token="";localStorage.removeItem("fg_session");showAuth();toast(e.message)}}
+async function refreshData(){try{const x=await api("bootstrap");const fresh=x.records.filter(r=>!seen.has(r.id));fresh.forEach(r=>seen.add(r.id));if(fresh.length&&document.visibilityState==="visible")toast(fresh.length+" new grocery record(s) added");me=x.me;profiles=x.profiles;records=x.records;render()}catch(e){if(/session/i.test(e.message)){token="";localStorage.removeItem("fg_session");showAuth()}}}
+$("logout").onclick=async()=>{try{await api("logout")}catch{}token="";localStorage.removeItem("fg_session");if(poll)clearInterval(poll);showAuth();toast("Logged out")};
+function render(){const active=profiles.filter(p=>p.is_active),total=records.reduce((s,r)=>s+Number(r.amount),0),share=active.length?total/active.length:0,mine=records.filter(r=>r.user_id===me.id).reduce((s,r)=>s+Number(r.amount),0),net=mine-share;$("paid").textContent=cash(mine);$("share").textContent=cash(share);$("net").textContent=(net>0?"+":"")+cash(net);$("net").className="value "+(net>=0?"green":"redtxt");$("netHint").textContent=net>0?"Available to collect":net<0?"You need to pay":"Settled";$("total").textContent=cash(total);$("membersCount").textContent=active.length+" active member(s)";const sorted=[...records].sort((a,b)=>new Date(b.bought_at)-new Date(a.bought_at));$("recent").innerHTML=sorted.slice(0,7).map(recordHtml).join("")||'<div class="empty">No grocery entries yet.</div>';renderRecords();renderMembers()}
+function recordHtml(r){const own=r.user_id===me.id;return `<div class="record"><div><strong>${esc(r.grocery_name)}</strong> <span class="small">· ${esc(r.quantity)}</span><div class="meta">${esc(r.username)} · ${dateText(r.bought_at)}${r.edited_at?' · edited ('+r.edit_count+' time(s))':''}</div>${r.receipt_data?`<a class="small" href="${r.receipt_data}" target="_blank" rel="noopener">View receipt</a>`:""}${own?`<div class="actions"><button class="btn alt sm" onclick="editRecord('${r.id}')">Edit</button></div>`:""}</div><div class="money">${cash(r.amount)}</div></div>`}
+function renderRecords(){const q=($("search").value||"").toLowerCase(),d=$("filterDate").value;const arr=[...records].sort((a,b)=>new Date(b.bought_at)-new Date(a.bought_at)).filter(r=>(!q||(r.grocery_name+" "+r.username+" "+r.quantity).toLowerCase().includes(q))&&(!d||r.bought_at.slice(0,10)===d));$("records").innerHTML=arr.map(recordHtml).join("")||'<div class="empty">No matching records.</div>'}
+function renderMembers(){const active=profiles.filter(p=>p.is_active),total=records.reduce((s,r)=>s+Number(r.amount),0),share=active.length?total/active.length:0;$("memberBalances").innerHTML=profiles.map(p=>{const paid=records.filter(r=>r.user_id===p.id).reduce((s,r)=>s+Number(r.amount),0),net=paid-share;return `<div class="balance"><div class="record" style="border:0;padding:0"><div><strong>${esc(p.username)}</strong> <span class="small">${p.is_active?"Active":"Deactivated · historical"}</span><div class="small">Paid ${cash(paid)} · Share ${p.is_active?cash(share):"—"}</div></div><div class="money ${p.is_active?(net>=0?"green":"redtxt"):""}">${p.is_active?(net>=0?"+":"")+cash(net):"—"}<div class="small">${p.is_active?(net>0?"Collect":net<0?"Pay":"Settled"):"Excluded"}</div></div></div></div>`}).join("")||'<div class="empty">No members.</div>'}
+$("expenseForm").onsubmit=async e=>{e.preventDefault();try{await withLoading($("saveExpense"),$("editId").value?"Saving changes…":"Saving expense…",async()=>{const id=$("editId").value,file=$("receipt").files[0];let receipt_data;if(file){if(file.size>2*1024*1024)throw Error("Receipt must be 2 MB or smaller.");if(!file.type.startsWith("image/"))throw Error("Choose an image file.");receipt_data=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file)})}const data={grocery_name:$("grocery").value.trim(),quantity:$("quantity").value.trim(),amount:Number($("amount").value),bought_at:new Date($("boughtAt").value).toISOString()};if(receipt_data)data.receipt_data=receipt_data;await api(id?"edit_expense":"add_expense",id?{id,...data}:data);$("expenseForm").reset();$("editId").value="";$("boughtAt").value=localInput();$("formHeading").textContent="➕ Add grocery";$("saveExpense").textContent="Save expense";$("cancelEdit").classList.add("hidden");toast("Expense saved successfully");await refreshData()})}catch(e){toast(e.message)}};
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(!r||r.user_id!==me.id)return toast("You can edit only your own records.");$("editId").value=r.id;$("grocery").value=r.grocery_name;$("quantity").value=r.quantity;$("amount").value=r.amount;$("boughtAt").value=localInput(new Date(r.bought_at));$("formHeading").textContent="✏️ Edit grocery";$("saveExpense").textContent="Save changes";$("cancelEdit").classList.remove("hidden");document.querySelector('[data-tab="dashboard"]').click();window.scrollTo({top:0,behavior:"smooth"})};
+$("cancelEdit").onclick=()=>{$("expenseForm").reset();$("editId").value="";$("boughtAt").value=localInput();$("formHeading").textContent="➕ Add grocery";$("saveExpense").textContent="Save expense";$("cancelEdit").classList.add("hidden")};
+$("search").oninput=renderRecords;$("filterDate").onchange=renderRecords;$("refresh").onclick=()=>withLoading($("refresh"),"Refreshing…",async()=>{await refreshData();toast("Latest records loaded")}).catch(e=>toast(e.message));
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x===b));["dashboard","records","members","settings"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab))});
+document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>document.querySelector(`[data-tab="${b.dataset.goto}"]`).click());
+$("passForm").onsubmit=async e=>{e.preventDefault();const button=$("passForm").querySelector("button[type=submit],button:not([type])");try{await withLoading(button,"Updating password…",async()=>{await api("change_password",{old_password:$("oldPass").value,new_password:$("newPass").value});$("passForm").reset();toast("Password updated successfully")})}catch(e){toast(e.message)}};
+$("deactivate").onclick=async()=>{if(!confirm("Deactivate your account? Your past records remain visible."))return;try{await api("deactivate");token="";localStorage.removeItem("fg_session");showAuth();toast("Account deactivated")}catch(e){toast(e.message)}};
+
+/* ---------- PDF HELPERS ---------- */
+function pdfHeader(doc,title,subtitle){
+  const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(18,60,50);doc.rect(0,0,W,26,"F");
+  doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(16);
+  doc.text("Friends Grocery Manager",14,11);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);
+  doc.text(title,14,18);
+  doc.setFontSize(8);
+  doc.text(subtitle,14,23);
+  doc.setTextColor(24,37,31);
+  return 32;
+}
+function pdfFooter(doc){
+  const pages=doc.internal.getNumberOfPages();
+  const W=doc.internal.pageSize.getWidth();
+  const H=doc.internal.pageSize.getHeight();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setDrawColor(226,235,229);doc.setLineWidth(.3);
+    doc.line(14,H-14,W-14,H-14);
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(113,128,120);
+    doc.text("Generated "+new Date().toLocaleString("en-IN"),14,H-9);
+    doc.text(`Page ${i} of ${pages}`,W-14,H-9,{align:"right"});
+  }
+  doc.setTextColor(24,37,31);
+}
+function money(v){return "Rs "+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function dtText(s){return new Date(s).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}
+
+/* ---------- ALL RECORDS PDF ---------- */
+$("pdfAll").onclick=async()=>{
+  try{
+    await withLoading($("pdfAll"),"Building PDF…",async()=>{
+      if(!records.length)throw Error("No records to export.");
+      const {jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+      const startY=pdfHeader(doc,"All Grocery Records — Public Ledger",
+        `Members: ${profiles.filter(p=>p.is_active).length} active · Records: ${records.length}`);
+
+      const rows=[...records].sort((a,b)=>new Date(a.bought_at)-new Date(b.bought_at))
+        .map((r,i)=>[
+          String(i+1),
+          dtText(r.bought_at),
+          r.username,
+          r.grocery_name,
+          r.quantity,
+          money(r.amount),
+          r.receipt_data?"Yes":"No",
+          r.edited_at?`${r.edit_count}x @ ${dtText(r.edited_at)}`:"—"
+        ]);
+
+      doc.autoTable({
+        startY:startY,
+        head:[["#","Date / Time","Member","Grocery","Quantity","Amount (INR)","Receipt","Edit History"]],
+        body:rows,
+        theme:"grid",
+        styles:{font:"helvetica",fontSize:8.5,cellPadding:2.4,overflow:"linebreak",textColor:[24,37,31],lineColor:[226,235,229],lineWidth:.2,valign:"middle"},
+        headStyles:{fillColor:[18,60,50],textColor:[255,255,255],fontStyle:"bold",fontSize:8.8,halign:"center"},
+        alternateRowStyles:{fillColor:[246,250,247]},
+        columnStyles:{
+          0:{cellWidth:10,halign:"center"},
+          1:{cellWidth:34},
+          2:{cellWidth:28},
+          3:{cellWidth:62},
+          4:{cellWidth:34},
+          5:{cellWidth:26,halign:"right"},
+          6:{cellWidth:18,halign:"center"},
+          7:{cellWidth:"auto"}
+        },
+        margin:{left:10,right:10,top:20,bottom:20},
+        didDrawPage:data=>{
+          if(data.pageNumber>1){
+            doc.setFillColor(18,60,50);
+            doc.rect(0,0,doc.internal.pageSize.getWidth(),12,"F");
+            doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(9);
+            doc.text("Friends Grocery Manager — All Records (continued)",14,8);
+            doc.setTextColor(24,37,31);
+          }
+        }
+      });
+
+      const total=records.reduce((s,r)=>s+Number(r.amount),0);
+      const endY=doc.lastAutoTable.finalY+8;
+      const W=doc.internal.pageSize.getWidth();
+      if(endY>doc.internal.pageSize.getHeight()-25){doc.addPage();}
+      const y=Math.min(endY,doc.internal.pageSize.getHeight()-22);
+      doc.setFillColor(237,244,239);
+      doc.roundedRect(10,y,W-20,12,2,2,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(18,60,50);
+      doc.text(`Grand total: ${money(total)}`,14,y+7.5);
+      doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(113,128,120);
+      doc.text(`${records.length} record(s) across ${profiles.length} member(s)`,W-14,y+7.5,{align:"right"});
+      doc.setTextColor(24,37,31);
+
+      pdfFooter(doc);
+      doc.save("friends-grocery-all-records-"+new Date().toISOString().slice(0,10)+".pdf");
+      toast("PDF downloaded");
+    });
+  }catch(e){toast(e.message||"Failed to build PDF")}
+};
+
+/* ---------- MEMBER STATEMENTS PDF ---------- */
+$("pdfStatements").onclick=async()=>{
+  try{
+    await withLoading($("pdfStatements"),"Building PDF…",async()=>{
+      const active=profiles.filter(p=>p.is_active);
+      if(!active.length)throw Error("No active members.");
+      const {jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+      const total=records.reduce((s,r)=>s+Number(r.amount),0);
+      const share=total/active.length;
+      let y=pdfHeader(doc,"Member Statements — Settlement Summary",
+        `Equal split among ${active.length} active member(s) · Total ${money(total)}`);
+
+      // Summary strip
+      const W=doc.internal.pageSize.getWidth();
+      doc.setFillColor(237,244,239);
+      doc.roundedRect(14,y,W-28,16,2,2,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(18,60,50);
+      doc.text("Total group expenses",18,y+6);
+      doc.text("Equal share / active member",18,y+12);
+      doc.setFont("helvetica","normal");doc.setTextColor(24,37,31);
+      doc.text(money(total),W-18,y+6,{align:"right"});
+      doc.text(money(share),W-18,y+12,{align:"right"});
+      y+=22;
+
+      const rows=profiles.map(p=>{
+        const paid=records.filter(r=>r.user_id===p.id).reduce((s,r)=>s+Number(r.amount),0);
+        const net=p.is_active?paid-share:null;
+        return [
+          p.username,
+          p.is_active?"Active":"Deactivated",
+          String(records.filter(r=>r.user_id===p.id).length),
+          money(paid),
+          p.is_active?money(share):"—",
+          net===null?"—":(net>=0?"+":"")+money(net),
+          net===null?"Excluded":net>0?"Collect":net<0?"Pay":"Settled"
+        ];
+      });
+
+      doc.autoTable({
+        startY:y,
+        head:[["Member","Status","Records","Paid","Equal Share","Net Balance","Action"]],
+        body:rows,
+        theme:"grid",
+        styles:{font:"helvetica",fontSize:9,cellPadding:2.6,overflow:"linebreak",textColor:[24,37,31],lineColor:[226,235,229],lineWidth:.2,valign:"middle"},
+        headStyles:{fillColor:[18,60,50],textColor:[255,255,255],fontStyle:"bold",fontSize:9,halign:"center"},
+        alternateRowStyles:{fillColor:[246,250,247]},
+        columnStyles:{
+          0:{cellWidth:30,fontStyle:"bold"},
+          1:{cellWidth:26,halign:"center"},
+          2:{cellWidth:16,halign:"center"},
+          3:{cellWidth:28,halign:"right"},
+          4:{cellWidth:28,halign:"right"},
+          5:{cellWidth:30,halign:"right",fontStyle:"bold"},
+          6:{cellWidth:"auto",halign:"center"}
+        },
+        margin:{left:14,right:14,top:20,bottom:20},
+        didParseCell:d=>{
+          if(d.section==="body"&&d.column.index===5){
+            const t=String(d.cell.raw||"");
+            if(t.startsWith("+"))d.cell.styles.textColor=[22,128,79];
+            else if(t.startsWith("-"))d.cell.styles.textColor=[189,60,50];
+          }
+          if(d.section==="body"&&d.column.index===6){
+            const t=String(d.cell.raw||"");
+            if(t==="Collect")d.cell.styles.textColor=[22,128,79];
+            else if(t==="Pay")d.cell.styles.textColor=[189,60,50];
+            else if(t==="Excluded")d.cell.styles.textColor=[113,128,120];
+          }
+        },
+        didDrawPage:data=>{
+          if(data.pageNumber>1){
+            doc.setFillColor(18,60,50);
+            doc.rect(0,0,doc.internal.pageSize.getWidth(),12,"F");
+            doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(9);
+            doc.text("Friends Grocery Manager — Statements (continued)",14,8);
+            doc.setTextColor(24,37,31);
+          }
+        }
+      });
+
+      let afterY=doc.lastAutoTable.finalY+8;
+
+      // Per-member detail sections
+      active.forEach(p=>{
+        const pr=records.filter(r=>r.user_id===p.id).sort((a,b)=>new Date(a.bought_at)-new Date(b.bought_at));
+        if(!pr.length)return;
+        if(afterY>doc.internal.pageSize.getHeight()-30){doc.addPage();afterY=20;}
+        doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(18,60,50);
+        doc.text(`${p.username} — ${pr.length} purchase(s)`,14,afterY);
+        doc.setTextColor(24,37,31);afterY+=3;
+
+        const det=pr.map((r,i)=>[String(i+1),dtText(r.bought_at),r.grocery_name,r.quantity,money(r.amount),r.edited_at?`${r.edit_count}x`:"—"]);
+        doc.autoTable({
+          startY:afterY,
+          head:[["#","Date / Time","Grocery","Quantity","Amount","Edits"]],
+          body:det,
+          theme:"striped",
+          styles:{font:"helvetica",fontSize:8.5,cellPadding:2.2,overflow:"linebreak",textColor:[24,37,31],lineColor:[226,235,229],lineWidth:.2},
+          headStyles:{fillColor:[39,123,89],textColor:[255,255,255],fontStyle:"bold",fontSize:8.5,halign:"center"},
+          alternateRowStyles:{fillColor:[246,250,247]},
+          columnStyles:{
+            0:{cellWidth:10,halign:"center"},
+            1:{cellWidth:38},
+            2:{cellWidth:70},
+            3:{cellWidth:36},
+            4:{cellWidth:26,halign:"right"},
+            5:{cellWidth:"auto",halign:"center"}
+          },
+          margin:{left:14,right:14,top:20,bottom:20}
+        });
+        afterY=doc.lastAutoTable.finalY+8;
+      });
+
+      pdfFooter(doc);
+      doc.save("friends-grocery-statements-"+new Date().toISOString().slice(0,10)+".pdf");
+      toast("Statements PDF downloaded");
+    });
+  }catch(e){toast(e.message||"Failed to build PDF")}
+};
+
+$("boughtAt").value=localInput();if(useSavedConnection()&&token)boot();
+</script></body></html>
